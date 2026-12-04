@@ -17,6 +17,33 @@ class WLM_Calculator {
      */
     private $cache = array();
 
+    /** Null on normal requests; enabled only on a dedicated diagnostic instance. */
+    private $availability_diagnostics = null;
+
+    public function start_availability_diagnostics() {
+        $this->availability_diagnostics = array();
+    }
+
+    public function get_availability_diagnostics() {
+        return $this->availability_diagnostics === null ? array() : $this->availability_diagnostics;
+    }
+
+    /** Observe the actual return branch, returning the original timestamp unchanged. */
+    private function trace_availability($product, $quantity, $source, $timestamp, $days = null) {
+        if ($this->availability_diagnostics !== null) {
+            $this->availability_diagnostics[] = array(
+                'product_id' => $product->get_id(),
+                'quantity' => $quantity,
+                'source' => $source,
+                'timestamp' => $timestamp,
+                'date' => date('Y-m-d', $timestamp),
+                // Null for a stored date: current settings do not prove its historical origin.
+                'lead_time_days_used' => $days,
+            );
+        }
+        return $timestamp;
+    }
+
     /**
      * Calculate delivery window for a product
      *
@@ -229,7 +256,7 @@ class WLM_Calculator {
         
         // If sufficient stock available, product is immediately available
         if ($is_in_stock && $stock_quantity !== null && $quantity <= $stock_quantity) {
-            return current_time('timestamp');
+            return $this->trace_availability($product, $quantity, 'sufficient_stock', current_time('timestamp'));
         }
         
         // If not enough stock, check for manual available_from date (Priority 1)
@@ -240,7 +267,7 @@ class WLM_Calculator {
             $today_start = strtotime('today', current_time('timestamp'));
             // Only use if date is today or in the future
             if ($available_timestamp >= $today_start) {
-                return $available_timestamp;
+                return $this->trace_availability($product, $quantity, 'manual_date', $available_timestamp);
             }
         }
 
@@ -258,7 +285,7 @@ class WLM_Calculator {
             $today_start = strtotime('today', current_time('timestamp'));
             // Only use if date is today or in the future
             if ($calculated_timestamp >= $today_start) {
-                return $calculated_timestamp;
+                return $this->trace_availability($product, $quantity, 'calculated_date', $calculated_timestamp);
             }
         }
 
@@ -266,7 +293,7 @@ class WLM_Calculator {
         $lead_time = get_post_meta($product->get_id(), '_wlm_lead_time_days', true);
         
         if ($lead_time && is_numeric($lead_time) && $lead_time > 0) {
-            return $this->add_business_days(current_time('timestamp'), (int) $lead_time);
+            return $this->trace_availability($product, $quantity, 'product_lead_time', $this->add_business_days(current_time('timestamp'), (int) $lead_time), (int) $lead_time);
         }
         
         // Fallback: Use default lead time from settings (Priority 4)
@@ -276,10 +303,10 @@ class WLM_Calculator {
             : (isset($settings['default_lead_time']) ? (int) $settings['default_lead_time'] : 0);
         
         if ($default_lead_time > 0) {
-            return $this->add_business_days(current_time('timestamp'), $default_lead_time);
+            return $this->trace_availability($product, $quantity, 'standard_lead_time', $this->add_business_days(current_time('timestamp'), $default_lead_time), $default_lead_time);
         }
 
-        return current_time('timestamp');
+        return $this->trace_availability($product, $quantity, 'immediate_fallback', current_time('timestamp'), 0);
     }
 
     /**

@@ -2,6 +2,21 @@
 
 All notable changes to WooCommerce Lieferzeiten Manager will be documented in this file.
 
+## [1.44.1] - 2026-12-04
+
+### Added
+- Explizit abrufbare Konsolendiagnose `await wlmDiagnose()` auf Produktseiten für Administratoren mit `manage_options`; separate AJAX-Route mit eigener Nonce, ohne öffentliche Diagnosefelder.
+- Tatsächlich vom gemeinsamen Resolver gelesene Attributwerte, Variante-/Hauptprodukt-Herkunft, Zuordnungstreffer, aktuelle Standard-/Effektivtage und globale Rückfallzeit.
+- Direkte Beobachtung der wirklichen Verfügbarkeits-Rückgabestelle im Calculator, angefragte Menge, Bestand sowie manuelle/berechnete Datums- und Cachemarkerwerte vor und nach der normalen Berechnung.
+- Getrennte Beobachtung eventuell importierter nichtnativer Variantenattribute; keine stillschweigende Umstellung des bestehenden Attributresolvers.
+
+### Scope
+- Keine Korrektur auf Verdacht: Prioritäten, Kalenderarithmetik, Rückgabedaten der bisherigen öffentlichen Schnittstellen und vorhandene Frontendhandler bleiben unverändert.
+- Keine neuen Diagnose-Setter, Optionsänderungen, automatischen Diagnoseabfragen oder Debugboxen. Bestehende Bereinigung/Cacheaktualisierung innerhalb einer normalen Berechnung bleibt bestehen und wird im Bericht sichtbar.
+- Historische Liefertage werden nicht aus alten Datumswerten erraten; aktuelle Konfiguration und tatsächlich verwendete Datumsquelle sind ausdrücklich getrennt.
+
+---
+
 ## [1.44.0] - 2026-12-04
 
 ### Added

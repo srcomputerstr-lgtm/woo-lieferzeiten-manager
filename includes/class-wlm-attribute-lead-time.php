@@ -223,6 +223,67 @@ class WLM_Attribute_Lead_Time {
         return $own !== null ? $own : self::default_days($product, $settings);
     }
 
+    /** Read-only explanation; called only by the administrator diagnostic endpoint. */
+    public static function diagnostic_details($product) {
+        $product = self::product($product);
+        if (!$product) {
+            return array();
+        }
+        $mapping = self::settings();
+        $details = self::standard_details($product);
+        $attribute = $mapping['attribute'];
+        $origin = $product;
+        $source = 'product';
+        $variation_attributes = array();
+        $parent_values = array();
+        if ($product->is_type('variation')) {
+            $variation_attributes = (array) $product->get_attributes();
+            $selected = false;
+            foreach ($variation_attributes as $name => $value) {
+                if (self::attribute_key($name) === $attribute && is_scalar($value) && trim((string) $value) !== '') {
+                    $selected = true;
+                    break;
+                }
+            }
+            $parent = self::product($product->get_parent_id());
+            $parent_values = $parent ? self::product_values($parent, $attribute) : array();
+            $source = $selected ? 'variation' : 'parent';
+            if (!$selected) {
+                $origin = $parent;
+            }
+        }
+        if ($attribute === '' || !$origin) {
+            $source = 'none';
+        }
+        $matches = array();
+        foreach ($details['values'] as $label) {
+            $key = self::value_key($label);
+            $configured = array_key_exists($key, $mapping['values']) && $mapping['values'][$key] !== '';
+            $matches[] = array('value' => $label, 'configured' => $configured, 'days' => $configured ? $mapping['values'][$key] : null);
+        }
+        $own = self::own_days($product);
+        return array(
+            'enabled' => $mapping['enabled'],
+            'attribute' => $attribute,
+            'attribute_value_source' => $source,
+            'attribute_value_product_id' => $source !== 'none' ? $origin->get_id() : null,
+            'native_variation_attributes' => $variation_attributes,
+            'parent_values' => $parent_values,
+            // Observed values remain visible when the mapping is disabled; they are not then applied.
+            'observed_values' => self::product_values($product, $attribute),
+            'resolved_values' => $details['values'],
+            'mapping_matches' => $matches,
+            'matched' => $details['matched'],
+            'standard_source' => $details['matched'] ? 'attribute' : 'global',
+            'standard_days' => $details['days'],
+            'global_default_days' => self::global_days(),
+            'effective_lead_time_source' => $own !== null ? 'product' : ($details['matched'] ? 'attribute' : 'global'),
+            'effective_lead_time_days' => $own !== null ? $own : $details['days'],
+            // This describes CURRENT configuration, not the unproven history of an old cache.
+            'current_cache_source' => self::calculated_source($product),
+        );
+    }
+
     /**
      * Refresh only an active mapped-standard cache or a previously owned cache.
      * Unmarked legacy caches, including specific-product caches, stay untouched.
