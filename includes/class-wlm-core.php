@@ -254,11 +254,20 @@ class WLM_Core {
             
             // Fallback to default lead time if not set
             if (empty($lead_time) || !is_numeric($lead_time) || $lead_time <= 0) {
-                $lead_time = $default_lead_time;
+                $lead_time = class_exists('WLM_Attribute_Lead_Time')
+                    ? WLM_Attribute_Lead_Time::default_days($product->ID, $settings)
+                    : $default_lead_time;
             }
             
+            // A mapped zero is valid; an unmarked legacy zero retains its previous no-write path.
+            $attribute_zero = false;
+            if (class_exists('WLM_Attribute_Lead_Time') && is_numeric($lead_time) && (int) $lead_time === 0) {
+                $standard = WLM_Attribute_Lead_Time::standard_details($product->ID, $settings);
+                $attribute_zero = $standard['matched'] || (bool) get_post_meta($product->ID, '_wlm_attribute_lead_time_source', true);
+            }
+
             // Only process if there's a valid lead time (product-specific or default)
-            if ($lead_time && is_numeric($lead_time) && $lead_time > 0) {
+            if (($lead_time && is_numeric($lead_time) && $lead_time > 0) || $attribute_zero) {
                 // Calculate date: Today + Lead Time (business days)
                 $calculated_date = $this->calculator->calculate_available_from_date($lead_time);
                 
@@ -266,6 +275,9 @@ class WLM_Core {
                 
                 // Save to calculated field (not the manual field!)
                 update_post_meta($product->ID, '_wlm_calculated_available_date', $calculated_date);
+                if (class_exists('WLM_Attribute_Lead_Time')) {
+                    WLM_Attribute_Lead_Time::mark_calculated_source($product->ID);
+                }
                 $processed_count++;
             }
         }

@@ -149,6 +149,8 @@ $debug_mode = isset($settings['debug_mode']) ? $settings['debug_mode'] : false;
                 </td>
             </tr>
 
+            <?php WLM_Attribute_Lead_Time_Admin::render(); ?>
+
             <tr>
                 <th scope="row">
                     <label for="wlm_max_visible_stock"><?php esc_html_e('Maximal sichtbarer Bestand', 'woo-lieferzeiten-manager'); ?></label>

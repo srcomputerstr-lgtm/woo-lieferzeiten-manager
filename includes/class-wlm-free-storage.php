@@ -670,6 +670,10 @@ class WLM_Free_Storage {
             return $failure;
         }
         $required = (int) ceil($processing) + (int) $lead + $max + 1;
+        // With attribute defaults, the relevant fallback is resolved for each cart product below.
+        if (class_exists('WLM_Attribute_Lead_Time') && WLM_Attribute_Lead_Time::settings()['enabled']) {
+            $required = (int) ceil($processing) + $max + 1;
+        }
         foreach (WC()->cart->get_cart() as $item) {
             $product = $item['data'] ?? null;
             if (!$product || !($item['quantity'] > 0)) {
@@ -678,6 +682,12 @@ class WLM_Free_Storage {
             $product_lead = get_post_meta($product->get_id(), '_wlm_lead_time_days', true);
             if ('' !== $product_lead && (!is_numeric($product_lead) || $product_lead < 0 || $product_lead > 365)) {
                 return $failure;
+            }
+            if (class_exists('WLM_Attribute_Lead_Time')) {
+                $product_lead = WLM_Attribute_Lead_Time::effective_days($product, $settings);
+                if (!is_numeric($product_lead) || $product_lead < 0 || $product_lead > 365) {
+                    return $failure;
+                }
             }
             $required = max($required, (int) $product_lead + (int) ceil($processing) + $max + 1);
         }

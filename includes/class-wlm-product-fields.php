@@ -119,6 +119,10 @@ class WLM_Product_Fields {
         // Lead time in days
         $settings = get_option('wlm_settings', array());
         $default_lead_time = isset($settings['default_lead_time']) ? $settings['default_lead_time'] : '';
+        $attribute_standard = class_exists('WLM_Attribute_Lead_Time') ? WLM_Attribute_Lead_Time::standard_details($product_object, $settings) : null;
+        if ($attribute_standard && $attribute_standard['matched']) {
+            $default_lead_time = $attribute_standard['days'];
+        }
         $product_lead_time = get_post_meta($product_object->get_id(), '_wlm_lead_time_days', true);
         
         woocommerce_wp_text_input(array(
@@ -132,7 +136,7 @@ class WLM_Product_Fields {
                 'min' => '0'
             ),
             'value' => $product_lead_time,
-            'placeholder' => $default_lead_time ? sprintf(__('Standard: %s Tage', 'woo-lieferzeiten-manager'), $default_lead_time) : ''
+            'placeholder' => ($default_lead_time || ($attribute_standard && $attribute_standard['matched'])) ? sprintf(__('Standard: %s Tage', 'woo-lieferzeiten-manager'), $default_lead_time) : ''
         ));
         
         // Calculated availability date (read-only)
@@ -228,6 +232,7 @@ class WLM_Product_Fields {
         ));
 
         // Lead time in days
+        $attribute_standard = class_exists('WLM_Attribute_Lead_Time') ? WLM_Attribute_Lead_Time::standard_details($variation->ID) : null;
         woocommerce_wp_text_input(array(
             'id' => '_wlm_lead_time_days[' . $loop . ']',
             'name' => '_wlm_lead_time_days[' . $loop . ']',
@@ -240,6 +245,7 @@ class WLM_Product_Fields {
                 'min' => '0'
             ),
             'value' => get_post_meta($variation->ID, '_wlm_lead_time_days', true),
+            'placeholder' => ($attribute_standard && $attribute_standard['matched']) ? sprintf(__('Standard: %s Tage', 'woo-lieferzeiten-manager'), $attribute_standard['days']) : '',
             'wrapper_class' => 'form-row form-row-full'
         ));
 

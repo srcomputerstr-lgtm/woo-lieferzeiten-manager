@@ -337,6 +337,11 @@
                 formData.wlm_surcharge_application_strategy = $('#wlm_surcharge_application_strategy').val();
             }
             
+            // Optional settings extensions may append only their own payload or reject an invalid form.
+            var beforeSave = $.Event('wlm:beforeSaveSettings');
+            $(document).trigger(beforeSave, [formData, activeSection]);
+            if (beforeSave.isDefaultPrevented()) return;
+
             console.log('Sending FormData:', formData);
             
             $button.prop('disabled', true);

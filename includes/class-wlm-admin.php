@@ -231,6 +231,10 @@ class WLM_Admin {
             return;
         }
 
+        if ($is_wc_settings && isset($_GET['section']) && $_GET['section'] === 'wlm') {
+            WLM_Attribute_Lead_Time_Admin::enqueue();
+        }
+
         wp_enqueue_style(
             'wlm-admin',
             WLM_PLUGIN_URL . 'admin/css/admin.css',
@@ -526,11 +530,16 @@ class WLM_Admin {
         
         // Get data (JSON string from JavaScript)
         $data_json = isset($_POST['data']) ? $_POST['data'] : '';
+        if (!is_string($data_json)) {
+            wp_send_json_error(__('Ungültige Einstellungen. Bisherige Einstellungen bleiben erhalten.', 'woo-lieferzeiten-manager'));
+            return;
+        }
         error_log('Data JSON received: ' . $data_json);
         
         $data = json_decode(stripslashes($data_json), true);
-        if (!$data) {
-            $data = array();
+        if (!is_array($data)) {
+            wp_send_json_error(__('Ungültige Einstellungen. Bisherige Einstellungen bleiben erhalten.', 'woo-lieferzeiten-manager'));
+            return;
         }
         error_log('Data decoded: ' . print_r($data, true));
         
@@ -538,6 +547,17 @@ class WLM_Admin {
         $active_section = isset($data['_active_section']) ? $data['_active_section'] : 'all';
         error_log('[WLM Save] Active section: ' . $active_section);
         
+        // Dedicated times option: reject malformed data before ANY option writes.
+        // All other tabs ignore this payload and cannot clobber its saved mapping.
+        $attribute_lead_time_settings = null;
+        if ($active_section === 'times' && array_key_exists(WLM_Attribute_Lead_Time::OPTION_KEY, $data)) {
+            $attribute_lead_time_settings = WLM_Attribute_Lead_Time_Admin::prepare_settings($data[WLM_Attribute_Lead_Time::OPTION_KEY]);
+            if (is_wp_error($attribute_lead_time_settings)) {
+                wp_send_json_error($attribute_lead_time_settings->get_error_message());
+                return;
+            }
+        }
+
         // Never drop a malformed dimension rule and accidentally save an unconditional fee.
         if ($active_section === 'surcharges' && isset($data['wlm_surcharges'])
             && !WLM_Dimension_Condition::valid_surcharges($data['wlm_surcharges'])) {
@@ -549,6 +569,10 @@ class WLM_Admin {
             && !WLM_Cart_Exclusion::valid_surcharges($data['wlm_surcharges'])) {
             wp_send_json_error(__('Ungültiger Warenkorb-Ausschluss: Attribut, Taxonomie oder Versandklasse und mindestens einen auszuschließenden Wert auswählen. Bisherige Einstellungen bleiben erhalten.', 'woo-lieferzeiten-manager'));
             return;
+        }
+
+        if ($attribute_lead_time_settings !== null) {
+            update_option(WLM_Attribute_Lead_Time::OPTION_KEY, $attribute_lead_time_settings);
         }
 
         // Save settings (MERGE with existing to prevent data loss)

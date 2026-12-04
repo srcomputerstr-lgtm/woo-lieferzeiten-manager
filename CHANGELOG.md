@@ -2,6 +2,21 @@
 
 All notable changes to WooCommerce Lieferzeiten Manager will be documented in this file.
 
+## [1.44.0] - 2026-12-04
+
+### Added
+- Abschaltbare Standard-Lieferzeit je dynamisch gewähltem Attributwert: globale und individuelle Produktattribute, erkannte Werte und Anzahl veröffentlichter Hauptprodukte ohne doppelte Variantenzählung.
+- Ganze Werktage 0–365 je Wert, leer als fehlende Zuordnung; längster konfigurierter Treffer, sonst bestehender globaler Standard. Keine fest programmierten Attribut-/Wertnamen.
+- Gemeinsamer Resolver für vorhandene Standardzeit-Fallbacks in Calculator, Cron, Produkt-/Variantenhinweisen und Einlagerungs-Sicherheitshorizont.
+- Kontrollierte Herkunftsmarkierung für berechnete Attributstandard-Daten, einschließlich geänderter Zuordnungen, 0 und Rückkehr zum bisherigen Fallback; keine pauschale Legacy-Migration.
+- Getrennte, validierte Admin-Konfiguration mit Nonce/Berechtigung und Schutz vor Überschreiben durch andere Tabs.
+
+### Scope
+- Ausreichender Bestand, gültige manuelle Verfügbarkeit und positive eigene Lieferzeiten behalten ihre Bedeutung. Manuelle Daten und Produkt-Lieferzeitwerte werden vom neuen Resolver nicht überschrieben.
+- Bestehende REST-Schreibsemantik, Versand-/Express- und Zuschlagsregeln, Zahlungsfreigaben, Einlagerungs-/Produkt-SKUs, Bestelltermine und Kalenderarithmetik werden nicht umgebaut. Neue Zuordnung initial deaktiviert.
+
+---
+
 ## [1.43.4] - 2026-11-12
 
 ### Added

@@ -244,6 +244,12 @@ class WLM_Calculator {
             }
         }
 
+        // Only opted-in attribute defaults (or their own prior cache marker) may refresh this cache.
+        // Sufficient stock and a valid manual date have already retained their priority above.
+        if (class_exists('WLM_Attribute_Lead_Time')) {
+            WLM_Attribute_Lead_Time::refresh_calculated_date($product, $this);
+        }
+
         // If manual date not set or in past, use calculated date (Priority 2)
         $calculated_date = get_post_meta($product->get_id(), '_wlm_calculated_available_date', true);
         
@@ -265,7 +271,9 @@ class WLM_Calculator {
         
         // Fallback: Use default lead time from settings (Priority 4)
         $settings = WLM_Core::instance()->get_settings();
-        $default_lead_time = isset($settings['default_lead_time']) ? (int) $settings['default_lead_time'] : 0;
+        $default_lead_time = class_exists('WLM_Attribute_Lead_Time')
+            ? WLM_Attribute_Lead_Time::default_days($product, $settings)
+            : (isset($settings['default_lead_time']) ? (int) $settings['default_lead_time'] : 0);
         
         if ($default_lead_time > 0) {
             return $this->add_business_days(current_time('timestamp'), $default_lead_time);

@@ -3,7 +3,7 @@
  * Plugin Name: Woo Lieferzeiten Manager
  * Plugin URI: https://github.com/srcomputerstr-lgtm/woo-lieferzeiten-manager
  * Description: Zentrales Plugin für WooCommerce zur Verwaltung von Lieferzeiten, Versandarten, Express-Optionen und Versandzuschlägen mit Block-Layout-Unterstützung.
- * Version: 1.43.4
+ * Version: 1.44.0
  * Author: seoparden.de
  * Author URI: https://seoparden.de
  * Text Domain: woo-lieferzeiten-manager
@@ -22,7 +22,7 @@ if (!defined('ABSPATH')) {
 }
 
 // Define plugin constants
-define('WLM_VERSION', '1.43.4');
+define('WLM_VERSION', '1.44.0');
 define('WLM_PLUGIN_FILE', __FILE__);
 define('WLM_PLUGIN_DIR', plugin_dir_path(__FILE__));
 define('WLM_PLUGIN_URL', plugin_dir_url(__FILE__));
@@ -66,6 +66,7 @@ function wlm_init() {
     require_once WLM_PLUGIN_DIR . 'includes/class-wlm-icons.php';
     require_once WLM_PLUGIN_DIR . 'includes/class-wlm-cart-exclusion.php';
     require_once WLM_PLUGIN_DIR . 'includes/class-wlm-dimension-condition.php';
+    require_once WLM_PLUGIN_DIR . 'includes/class-wlm-attribute-lead-time.php';
     require_once WLM_PLUGIN_DIR . 'includes/class-wlm-calculator.php';
     require_once WLM_PLUGIN_DIR . 'includes/class-wlm-shipping-methods.php';
     require_once WLM_PLUGIN_DIR . 'includes/class-wlm-express.php';
@@ -91,6 +92,8 @@ function wlm_init() {
         WLM_Free_Storage_Blocks::register();
     }
     if (is_admin()) {
+        require_once WLM_PLUGIN_DIR . 'includes/class-wlm-attribute-lead-time-admin.php';
+        new WLM_Attribute_Lead_Time_Admin();
         require_once WLM_PLUGIN_DIR . 'includes/class-wlm-free-storage-admin.php';
         WLM_Free_Storage_Admin::instance();
     }
